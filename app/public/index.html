@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Japón: Higher or Lower</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background-color: #fdf6e3; margin: 0; padding: 20px; }
+        h1 { color: #dc322f; }
+        .container { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 30px; }
+        .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 300px; }
+        img { width: 100%; height: 200px; object-fit: cover; border-radius: 5px; }
+        .btn { background-color: #268bd2; color: white; border: none; padding: 10px 20px; font-size: 16px; cursor: pointer; border-radius: 5px; margin: 5px; }
+        .btn:hover { background-color: #1a6498; }
+        #resultado { margin-top: 20px; font-size: 24px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🏯 Japón: ¿Qué ciudad tiene más población? 🏯</h1>
+    <div id="puntuacion">Puntuación: <span id="score">0</span></div>
+    
+    <div class="container" id="game-board">
+    </div>
+    
+    <div id="resultado"></div>
+    <button class="btn" id="siguiente" style="display:none; margin: 20px auto;" onclick="cargarJuego()">Siguiente Ronda</button>
+
+    <script>
+        let ciudades = [];
+        let score = 0;
+
+        async function cargarJuego() {
+            document.getElementById('resultado').innerText = '';
+            document.getElementById('siguiente').style.display = 'none';
+            const res = await fetch('/api/ciudades');
+            ciudades = await res.json();
+            
+            const board = document.getElementById('game-board');
+            board.innerHTML = `
+                <div class="card">
+                    <h2>${ciudades[0].nombre}</h2>
+                    <img src="${ciudades[0].imagen_url}">
+                    <p>Población: <b>${ciudades[0].poblacion.toLocaleString()}</b></p>
+                </div>
+                <div class="card">
+                    <h2>${ciudades[1].nombre}</h2>
+                    <img src="${ciudades[1].imagen_url}">
+                    <p>Población: ¿Mayor o Menor?</p>
+                    <button class="btn" onclick="comprobar('mayor')">Más población ⬆️</button>
+                    <button class="btn" onclick="comprobar('menor')">Menos población ⬇️</button>
+                </div>
+            `;
+        }
+
+        function comprobar(eleccion) {
+            const pob1 = ciudades[0].poblacion;
+            const pob2 = ciudades[1].poblacion;
+            let acierto = false;
+
+            if (eleccion === 'mayor' && pob2 >= pob1) acierto = true;
+            if (eleccion === 'menor' && pob2 <= pob1) acierto = true;
+
+            const resDiv = document.getElementById('resultado');
+            if (acierto) {
+                resDiv.innerHTML = `<span style="color: green;">¡Correcto! ${ciudades[1].nombre} tiene ${pob2.toLocaleString()} habitantes.</span>`;
+                score++;
+                document.getElementById('score').innerText = score;
+            } else {
+                resDiv.innerHTML = `<span style="color: red;">¡Fallaste! ${ciudades[1].nombre} tiene ${pob2.toLocaleString()} habitantes.</span>`;
+                score = 0;
+                document.getElementById('score').innerText = score;
+            }
+            
+            document.querySelectorAll('.card button').forEach(b => b.style.display = 'none');
+            document.getElementById('siguiente').style.display = 'block';
+        }
+
+        cargarJuego();
+    </script>
+</body>
+</html>
